@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Memória 30" />
+  <title>Memória 30 — Treino Diário & Técnicas de Memorização</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="storageWarning" role="status" class="hidden" style="margin-bottom:14px;padding:12px 16px;border:1px solid var(--warn);border-radius:10px;background:var(--warn-soft);color:var(--text);">
+      O navegador não permite salvar automaticamente neste endereço. Você pode treinar normalmente, mas exporte seu progresso em Rendimento → Backup e Dados antes de fechar a página. Importe o backup ao voltar.
+    </div>
+    <!-- Cabeçalho -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🧠</div>
+        <div>
+          <h1>Memória 30</h1>
+          <p class="brand-sub">30 min/dia • Loci • Major • Cadeia • Rostos • N-Back</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Navegação principal">
+        <button class="nav-tab active" data-view="daily">Hoje (30 min)</button>
+        <button class="nav-tab" data-view="free">Treino Livre</button>
+        <button class="nav-tab" data-view="techniques">Técnicas</button>
+        <button class="nav-tab" data-view="stats">Rendimento</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div id="dailyTimerPill" class="timer-pill" title="Tempo focado hoje vs meta diária">
+          <span class="timer-dot" id="timerDot"></span>
+          <span id="topTimerText">00:00 / 30:00</span>
+          <button id="topTimerToggleBtn" class="timer-mini-btn" type="button" title="Pausar/Retomar cronômetro">▶</button>
+        </div>
+        <div class="streak-pill" title="Dias seguidos batendo a meta de 30 min">
+          <span>🔥</span>
+          <span id="streakCount">0</span>
+        </div>
+        <button id="syncPillBtn" class="sync-pill" type="button" title="Sincronização em nuvem entre tablet e computador">
+          <span id="syncPillIcon">☁️</span>
+          <span id="syncPillLabel">Nuvem</span>
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Alternar tema claro/escuro" aria-label="Alternar tema">🌙</button>
+        <button id="settingsBtn" class="icon-btn" type="button" title="Configurações" aria-label="Configurações">⚙️</button>
+      </div>
+    </header>
+
+    <!-- ===================== VIEW: HOJE (30 MIN) ===================== -->
+    <main id="view-daily" class="view active">
+      <section id="dailyDashboard">
+        <div class="card daily-hero">
+          <div class="daily-hero-left">
+            <div class="goal-ring" id="dailyGoalRing">
+              <div class="goal-ring-inner">
+                <strong id="dailyPctText">0%</strong>
+                <span>da meta</span>
+              </div>
+            </div>
+            <div>
+              <span class="eyebrow">CIRCUITO DIÁRIO ESTRUTURADO</span>
+              <h2 id="dailyHeroTitle">Sua sessão de 30 minutos</h2>
+              <p id="dailyHeroSubtitle" class="muted">
+                5 blocos de 6 minutos combinando técnicas espaciais, numéricas, associativas e memória de trabalho.
+              </p>
+              <div class="daily-hero-actions">
+                <button id="startDailyBtn" class="btn btn-primary btn-lg" type="button">▶ Iniciar Próximo Bloco</button>
+                <button id="pauseDailyBtn" class="btn btn-ghost hidden" type="button">⏸ Pausar Cronômetro</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="daily-hero-stats">
+            <div class="mini-stat">
+              <span class="muted small">Tempo hoje</span>
+              <strong id="dailyTimeSpent">00:00</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="muted small">Restante</span>
+              <strong id="dailyTimeLeft">30:00</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="muted small">Blocos hoje</span>
+              <strong id="dailyBlocksDone">0 / 5</strong>
+            </div>
+          </div>
+        </div>
+
+        <section class="blocks-section">
+          <div class="section-header-row">
+            <div>
+              <h3>Circuitos de Hoje</h3>
+              <p class="muted small">O cronômetro conta automaticamente enquanto você estuda e resolve qualquer bloco.</p>
+            </div>
+            <span id="goalCompleteBadge" class="badge-goal hidden">✅ Meta de 30 min concluída!</span>
+          </div>
+
+          <div id="dailyBlocksGrid" class="blocks-grid"></div>
+        </section>
+      </section>
+
+      <section id="dailyArena" class="hidden"></section>
+    </main>
+
+    <!-- ===================== VIEW: TREINO LIVRE ===================== -->
+    <main id="view-free" class="view">
+      <section id="freeSelector">
+        <div class="section-header-row">
+          <div>
+            <h2>Treino Livre por Técnica</h2>
+            <p class="muted">Escolha qualquer técnica e personalize o desafio. Todo treino livre também soma na sua meta de 30 min!</p>
+          </div>
+        </div>
+        <div id="freeCardsGrid" class="free-grid"></div>
+      </section>
+
+      <section id="freeArena" class="hidden"></section>
+    </main>
+
+    <!-- ===================== VIEW: TÉCNICAS & GUIAS ===================== -->
+    <main id="view-techniques" class="view">
+      <div class="tech-subtabs">
+        <button class="seg-btn active" data-tech-tab="guides" type="button">📚 Guia das 5 Técnicas</button>
+        <button class="seg-btn" data-tech-tab="major" type="button">🔢 Conversor & Pinos Major</button>
+        <button class="seg-btn" data-tech-tab="palaces" type="button">🏛️ Meus Palácios</button>
+      </div>
+
+      <!-- Subtab: Guias -->
+      <section id="techTab-guides" class="tech-panel active">
+        <div id="guidesList" class="guides-grid"></div>
+      </section>
+
+      <!-- Subtab: Conversor Major -->
+      <section id="techTab-major" class="tech-panel hidden">
+        <div class="card major-lab-card">
+          <h3>Conversor Interativo do Sistema Major (PT-BR)</h3>
+          <p class="muted small">Digite um número (ex: <code>1984</code>, <code>3514</code>, sua senha ou data) para ver os sons consonantais e sugestões de imagens em pares.</p>
+          <div class="major-converter-row">
+            <input id="majorTestInput" type="text" inputmode="numeric" class="recall-input" placeholder="Digite dígitos, ex: 421580" value="351480" />
+          </div>
+          <div id="majorConverterResult" class="major-pairs-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header-row">
+            <h3>Tabela Fonética (0 a 9)</h3>
+            <button id="trainMajorPhonemesBtn" class="btn btn-secondary btn-sm" type="button">🎯 Treinar Fonemas (0–9)</button>
+          </div>
+          <div id="majorDigitTable" class="major-digit-table"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header-row">
+            <div>
+              <h3>Seus Pinos de 00 a 99</h3>
+              <p class="muted small">Clique em qualquer pino para personalizar com uma imagem que faça mais sentido para você.</p>
+            </div>
+            <div class="major-lab-actions">
+              <button id="trainMajorPegsBtn" class="btn btn-secondary btn-sm" type="button">🎯 Treinar 2 Dígitos ↔ Palavra</button>
+              <input id="pegSearchInput" type="search" class="peg-search" placeholder="Filtrar código ou palavra..." />
+            </div>
+          </div>
+          <div id="pegsGrid" class="pegs-grid"></div>
+        </div>
+      </section>
+
+      <!-- Subtab: Editor de Palácios -->
+      <section id="techTab-palaces" class="tech-panel hidden">
+        <div class="card">
+          <div class="section-header-row">
+            <div>
+              <h3>Gerenciar Palácios da Memória</h3>
+              <p class="muted small">Personalize os cômodos da sua própria casa ou crie novos percursos reais para máxima retenção.</p>
+            </div>
+            <button id="newPalaceBtn" class="btn btn-primary btn-sm" type="button">+ Novo Palácio</button>
+          </div>
+
+          <div class="palace-selector-row">
+            <label for="editorPalaceSelect" class="small muted">Palácio selecionado:</label>
+            <select id="editorPalaceSelect"></select>
+            <button id="setDefaultPalaceBtn" class="btn btn-ghost btn-sm" type="button">Usar como padrão no jogo</button>
+          </div>
+
+          <div id="palaceStationsEditor" class="palace-editor-list"></div>
+
+          <form id="addStationForm" class="add-station-row">
+            <input id="newStationName" type="text" placeholder="Nome do novo ponto (ex: Sacada)" required />
+            <input id="newStationCue" type="text" placeholder="Detalhe sensorial (ex: grade gelada)" />
+            <button type="submit" class="btn btn-secondary">+ Adicionar ponto</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================== VIEW: RENDIMENTO ===================== -->
+    <main id="view-stats" class="view">
+      <section class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="kpi-label">Índice de Memória</span>
+          <strong id="statMemoryScore" class="kpi-value">0</strong>
+          <span class="kpi-sub">de 1000 pontos</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Tempo hoje</span>
+          <strong id="statTodayMin" class="kpi-value">0 min</strong>
+          <span id="statTodaySub" class="kpi-sub">meta: 30 min</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Dias na meta</span>
+          <strong id="statDaysGoal" class="kpi-value">0</strong>
+          <span id="statStreakSub" class="kpi-sub">ofensiva: 0 dias</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Precisão média</span>
+          <strong id="statAvgAcc" class="kpi-value">—</strong>
+          <span id="statTotalRounds" class="kpi-sub">0 rodadas</span>
+        </div>
+      </section>
+
+      <div class="stats-two-col">
+        <section class="card">
+          <div class="section-header-sm">
+            <div>
+              <h3>Consistência — Últimos 14 dias</h3>
+              <p class="muted small">Linha tracejada indica sua meta diária de <span id="chartGoalLabel">30</span> minutos.</p>
+            </div>
+          </div>
+          <div id="dailyMinutesChart" class="chart-box"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-header-sm">
+            <div>
+              <h3>Evolução da Precisão (%)</h3>
+              <p class="muted small">Desempenho nas últimas rodadas concluídas.</p>
+            </div>
+            <select id="trendTechFilter" class="compact-select">
+              <option value="all">Todas técnicas</option>
+              <option value="loci">Palácio (Loci)</option>
+              <option value="numbers">Sistema Major</option>
+              <option value="chain">Cadeia/História</option>
+              <option value="faces">Rostos & Nomes</option>
+              <option value="nback">Dual N-Back</option>
+            </select>
+          </div>
+          <div id="accuracyTrendChart" class="chart-box"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h3>Rendimento por Técnica</h3>
+        <div id="techMasteryList" class="mastery-grid"></div>
+      </section>
+
+      <section class="card" id="pegAnalyticsSection">
+        <div class="section-header-row">
+          <div>
+            <h3>Sistema Major (00–99) — Registro de Palavras &amp; Tempos</h3>
+            <p class="muted small">Todas as palavras acertadas, erradas e o tempo de cada rodada ficam salvos para guiar a repetição inteligente.</p>
+          </div>
+          <button id="trainWeakPegsBtn" class="btn btn-primary btn-sm" type="button">🎯 Revisar Erradas e Lentas</button>
+        </div>
+
+        <div id="pegAnalyticsKpis" class="peg-analytics-kpis"></div>
+
+        <div class="peg-analytics-toolbar">
+          <div class="segmented-mini" role="tablist" aria-label="Visualização do registro de palavras">
+            <button type="button" class="seg-btn active" data-peg-tab="words">📊 Por Palavra (00–99)</button>
+            <button type="button" class="seg-btn" data-peg-tab="log">🕒 Histórico por Rodada</button>
+          </div>
+          <div class="peg-analytics-filters">
+            <input id="pegAnalyticsSearch" type="search" class="peg-search" placeholder="Filtrar número ou palavra..." />
+            <select id="pegAnalyticsFilter" class="compact-select" aria-label="Filtrar status">
+              <option value="practiced">Praticadas</option>
+              <option value="weak">Erradas e Lentas</option>
+              <option value="error">Somente com erros</option>
+              <option value="slow">Somente lentas</option>
+              <option value="mastered">Dominadas</option>
+              <option value="unseen">Não treinadas</option>
+              <option value="all">Todas (00–99)</option>
+            </select>
+            <select id="pegAnalyticsSort" class="compact-select" aria-label="Ordenar palavras">
+              <option value="priority">Prioridade inteligente</option>
+              <option value="slowest">Mais lentas</option>
+              <option value="mostWrong">Mais erradas</option>
+              <option value="code">Número (00–99)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pegAnalyticsBody" class="history-wrap"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-header-sm">
+          <div>
+            <h3>Histórico Recente</h3>
+            <p class="muted small">Últimas rodadas registradas no seu treino diário.</p>
+          </div>
+        </div>
+        <div id="historyTableWrap" class="history-wrap"></div>
+      </section>
+
+      <section class="card backup-card">
+        <h3>Backup e Sincronização</h3>
+        <p class="muted small">Seus dados ficam salvos localmente (funciona offline) e sincronizam automaticamente pela nuvem entre tablet e computador quando conectado.</p>
+        <div class="backup-actions">
+          <button id="openSyncFromBackupBtn" class="btn btn-primary" type="button">☁️ Sincronização em Nuvem</button>
+          <button id="exportBtn" class="btn btn-ghost" type="button">⬇️ Exportar progresso (JSON)</button>
+          <label class="btn btn-ghost file-btn">
+            ⬆️ Importar backup
+            <input id="importInput" type="file" accept="application/json" hidden />
+          </label>
+          <button id="resetProgressBtn" class="btn btn-danger" type="button">🗑️ Zerar progresso</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== MODAL DE CONFIGURAÇÕES ===================== -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Configurações</h2>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-item">
+          <label for="goalMinutesInput">Meta diária de treino (minutos)</label>
+          <input id="goalMinutesInput" type="number" min="10" max="120" value="30" />
+        </div>
+        <div class="setting-item">
+          <label for="blockMinutesInput">Duração sugerida por bloco (minutos)</label>
+          <input id="blockMinutesInput" type="number" min="2" max="30" value="6" />
+        </div>
+        <div class="setting-item">
+          <label for="defaultPalaceSelect">Palácio padrão para o Método de Loci</label>
+          <select id="defaultPalaceSelect"></select>
+        </div>
+        <label class="toggle-item">
+          <input id="includeAbstractCheck" type="checkbox" />
+          <span>Incluir palavras abstratas (ex: entropia, paradoxo) desde o nível 1</span>
+        </label>
+        <label class="toggle-item">
+          <input id="soundEnabledCheck" type="checkbox" checked />
+          <span>Efeitos sonoros suaves no N-Back e conclusão</span>
+        </label>
+        <label class="toggle-item">
+          <input id="speechEnabledCheck" type="checkbox" checked />
+          <span>Falar letras em voz alta no Dual N-Back (pt-BR)</span>
+        </label>
+        <div class="setting-item setting-peg-box">
+          <label>Pinos do Sistema Major (00 a 99)</label>
+          <p class="muted small" style="margin:0">Veja a lista completa de 00 a 99, escolha sugestões relacionadas ou defina suas palavras favoritas.</p>
+          <button id="openPegsFromSettingsBtn" class="btn btn-secondary" type="button">🔢 Abrir lista e editar pinos (00–99)</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveSettingsBtn" class="btn btn-primary" type="button">Salvar e Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL EDITOR DE PINOS MAJOR (00–99) ===================== -->
+  <div id="pegsManagerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pegsModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="pegsModalTitle">Pinos do Sistema Major (00 a 99)</h2>
+          <p class="muted small" style="margin:2px 0 0">Clique em qualquer número de 00 a 99 para ver palavras relacionadas ou personalizar com a sua favorita.</p>
+        </div>
+        <button id="closePegsModalBtn" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="pegs-modal-toolbar">
+        <input id="pegsModalSearch" type="search" class="peg-search" placeholder="Buscar número ou palavra..." />
+        <select id="pegsModalRange" class="compact-select" aria-label="Filtrar faixa de pinos">
+          <option value="all">Todos (00–99)</option>
+          <option value="00-19">00–19</option>
+          <option value="20-39">20–39</option>
+          <option value="40-59">40–59</option>
+          <option value="60-79">60–79</option>
+          <option value="80-99">80–99</option>
+          <option value="custom">Somente personalizados</option>
+        </select>
+      </div>
+
+      <div class="pegs-modal-layout">
+        <div id="pegsModalGrid" class="pegs-modal-grid" aria-label="Lista de 00 a 99"></div>
+
+        <aside class="pegs-modal-inspector" aria-live="polite">
+          <div class="peg-insp-head">
+            <div>
+              <span class="muted small">Número selecionado</span>
+              <div class="peg-insp-code-row">
+                <strong id="pegInspCode" class="peg-insp-code">00</strong>
+                <span id="pegInspSounds" class="peg-insp-sounds">S + S</span>
+              </div>
+            </div>
+            <div class="peg-insp-nav">
+              <button id="pegInspPrevBtn" class="btn btn-ghost btn-sm" type="button" title="Anterior">◀</button>
+              <button id="pegInspNextBtn" class="btn btn-ghost btn-sm" type="button" title="Próximo">▶</button>
+            </div>
+          </div>
+
+          <div id="pegInspStats" class="peg-insp-stats hidden"></div>
+
+          <form id="pegEditForm" class="peg-edit-form">
+            <label for="pegCustomInput" class="small"><strong>Sua palavra para este número:</strong></label>
+            <div class="peg-edit-row">
+              <input id="pegCustomInput" type="text" autocomplete="off" placeholder="Digite sua palavra..." required />
+              <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
+            </div>
+            <div id="pegWordCheckHint" class="muted small"></div>
+            <div class="peg-edit-actions">
+              <button id="pegResetDefaultBtn" class="btn btn-ghost btn-sm" type="button">↺ Restaurar padrão</button>
+              <span id="pegSavedToast" class="peg-saved-toast hidden">✓ Salvo!</span>
+            </div>
+          </form>
+
+          <div class="peg-related-section">
+            <div class="small" style="margin-bottom:6px"><strong>Coisas relacionadas (clique para escolher):</strong></div>
+            <div id="pegRelatedList" class="peg-related-list"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DE SINCRONIZAÇÃO EM NUVEM ===================== -->
+  <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="syncModalTitle">☁️ Sincronização em Nuvem</h2>
+        <button id="closeSyncModalBtn" class="icon-btn" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-status-card">
+          <div class="sync-status-row">
+            <strong id="syncStatusTitle">Verificando status...</strong>
+            <span id="syncStatusBadge" class="sync-badge">Offline</span>
+          </div>
+          <p id="syncStatusSub" class="muted small" style="margin:6px 0 0"></p>
+        </div>
+
+        <div id="pwaInstallBox" class="sync-install-box hidden">
+          <div>
+            <strong>Instalar como Aplicativo</strong>
+            <p class="muted small" style="margin:2px 0 0">Adicione o Memória 30 à tela inicial para abrir em tela cheia e treinar offline.</p>
+          </div>
+          <button id="installPwaBtn" class="btn btn-primary btn-sm" type="button">📲 Instalar App</button>
+        </div>
+
+        <!-- Estado: Firebase ainda não configurado -->
+        <div id="syncUnconfiguredBox" class="hidden">
+          <p class="small" style="margin:0 0 8px">
+            Para sincronizar automaticamente entre <strong>tablet</strong> e <strong>computador</strong>, conecte seu projeto gratuito do <strong>Firebase</strong> seguindo o guia <code>SETUP_SYNC.md</code> (leva ~5 min, sem cartão de crédito).
+          </p>
+          <p class="muted small" style="margin:0 0 10px">
+            O jeito mais prático é preencher <code>firebase-config.js</code> antes de publicar no GitHub Pages — assim não precisa colar nada no tablet.
+          </p>
+          <details class="sync-details">
+            <summary class="small">Ou colar o <code>firebaseConfig</code> aqui neste navegador</summary>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+              <textarea id="firebaseConfigPaste" rows="6" class="sync-textarea" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+              <button id="saveFirebaseConfigBtn" class="btn btn-secondary btn-sm" type="button">Salvar configuração neste navegador</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- Estado: Configurado, aguardando login -->
+        <form id="syncAuthBox" class="sync-form hidden">
+          <p class="muted small" style="margin:0">
+            Use o <strong>mesmo e-mail e senha</strong> no computador e no tablet. Seu progresso atual será mesclado automaticamente com a nuvem.
+          </p>
+          <div class="setting-item">
+            <label for="syncEmailInput">E-mail</label>
+            <input id="syncEmailInput" type="email" autocomplete="email" placeholder="voce@email.com" required />
+          </div>
+          <div class="setting-item">
+            <label for="syncPasswordInput">Senha (mín. 6 caracteres)</label>
+            <input id="syncPasswordInput" type="password" autocomplete="current-password" minlength="6" placeholder="••••••" required />
+          </div>
+          <div class="sync-btn-row">
+            <button id="syncLoginBtn" type="submit" class="btn btn-primary">Entrar</button>
+            <button id="syncSignupBtn" type="button" class="btn btn-secondary">Criar conta</button>
+          </div>
+        </form>
+
+        <!-- Estado: Conectado -->
+        <div id="syncAccountBox" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+          <div class="sync-account-info">
+            <div class="small"><strong>Conta conectada:</strong> <span id="syncUserEmail">—</span></div>
+            <div class="muted small">Última sincronização: <span id="syncLastTime">Ainda não sincronizado</span></div>
+            <div class="muted small">Este dispositivo: <code id="syncDeviceId">—</code></div>
+          </div>
+          <p class="muted small" style="margin:0">
+            <strong>Merge inteligente ativo:</strong> se você treinar offline no tablet e também no computador no mesmo dia, os minutos e rodadas dos dois dispositivos são somados sem duplicar.
+          </p>
+          <div class="sync-btn-row">
+            <button id="syncNowBtn" type="button" class="btn btn-primary">🔄 Sincronizar agora</button>
+            <button id="syncLogoutBtn" type="button" class="btn btn-ghost">Sair da conta</button>
+          </div>
+        </div>
+
+        <div id="syncFeedbackMsg" class="sync-feedback hidden" role="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="storage.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="sync.js"></script>
+  <script src="games.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
